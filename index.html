@@ -70,7 +70,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
           <text x="390" y="140" text-anchor="middle" font-family="Black Han Sans" font-size="20" fill="#e84057">불륜</text></g>
       </g>
     </svg>
-    <p>상황 13개를 읽고, 가장 그럴 것 같은 피고를 한 명씩 지목하세요. 판결이 모이면 다섯 명의 <b style="color:var(--gold2)">내로남불 유형</b>과 <b style="color:var(--gold2)">등급</b>이 정해집니다.</p>
+    <p>상황 13개를 읽고, 가장 그럴 것 같은 피고를 한 명씩 지목하세요. 판결이 모이면 여섯 명의 <b style="color:var(--gold2)">내로남불 유형</b>과 <b style="color:var(--gold2)">등급</b>이 정해집니다.</p>
     <div class="faces" id="faces"></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
       <button class="btn y" id="start">판결 시작</button>
@@ -243,7 +243,8 @@ const P=[
   {n:"김대현",s:"대현",c:"#6c3fc4"},
   {n:"장연호",s:"연호",c:"#008f86"},
   {n:"백중기",s:"중기",c:"#c87800"},
-  {n:"이영섭",s:"영섭",c:"#2257c9"}
+  {n:"이영섭",s:"영섭",c:"#2257c9"},
+  {n:"장동균",s:"동균",c:"#b0306a"}
 ];
 const Q=[
   {c:"약속",t:"본인은 30분 늦어 놓고, 친구가 5분 늦으면 “시간 개념 없냐”고 할 사람은?",a:"W",b:"B",k:"N"},
@@ -258,14 +259,14 @@ const Q=[
   {c:"게임",t:"남한테 훈수는 다 두면서, 자기한테 훈수 두면 정색할 사람은?",a:"W",b:"B",k:"N"},
   {c:"일상",t:"자기 방은 난장판인데, 남의 집 와서 “좀 치우고 살아라” 할 사람은?",a:"W",b:"B",k:"N"},
   {c:"일상",t:"다이어트한다며 남 야식은 말리고, 새벽에 혼자 치킨 시킬 사람은?",a:"A",b:"E",k:"K"},
-  {c:"최종 판결",t:"결국, 김김장백이 중 최고의 내로남불은?",fin:1}
+  {c:"최종 판결",t:"결국, 이 중 최고의 내로남불은?",fin:1}
 ];
 const LIFE=["약속","돈","일상"];
 const L={W:"말",A:"행",B:"뻔",E:"핑",S:"생",R:"관",K:"알",N:"몰"};
 const D={W:"말로 공격",A:"행동으로 실천",B:"뻔뻔함",E:"핑계 장인",S:"생활 밀착형",R:"인간관계형",K:"본인도 앎",N:"본인만 모름"};
 const pre={K:"알면서도",N:"해맑게"},mid={B:"뻔뻔한",E:"핑계 많은"};
 const noun={WS:"생활 잔소리꾼",AS:"생활 무법자",WR:"관계 훈수꾼",AR:"관계 무법자"};
-const tierOf=p=>p>=30?"전설의 내로남불":p>=24?"중범죄자":p>=18?"상습범":p>=10?"의심":"무혐의";
+const tierOf=p=>p>=28?"전설의 내로남불":p>=22?"중범죄자":p>=16?"상습범":p>=9?"의심":"무혐의";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const av=i=>`<span class="av" style="background:${P[i].c}">${P[i].s}</span>`;
@@ -278,6 +279,7 @@ const LOL=[
   {n:"장연호",i:2,none:"롤 계정 없음"},
   {n:"백중기",i:3,id:"니학력피자스쿨#KR1",best:"트위스티드 페이트",bw:2,bl:2,most:"케이틀린",mg:5,mr:40,note:"이번 시즌 판수가 적어 4판 이상 기준"},
   {n:"이영섭",i:4,id:"이꺅꺅#특수반",best:"세라핀",bw:36,bl:29,most:"트런들",mg:72,mr:50},
+  {n:"장동균",i:5,id:"동균틀린#KR1",best:"사일러스",bw:8,bl:2,most:"크산테",mg:21,mr:48},
   {n:"정영권",c:"#5a6b7d",id:"정냠냠#특수반",best:"벡스",bw:13,bl:4,most:"쓰레쉬",mg:40,mr:53},
   {n:"박주원",c:"#5a6b7d",id:"박테디#KR 1",best:"세라핀",bw:23,bl:17,most:"징크스",mg:378,mr:56},
   {n:"함경식",c:"#5a6b7d",id:"함무라비#5079",best:"진",bw:8,bl:6,most:"제라스",mg:33,mr:45,host:1}
@@ -294,6 +296,7 @@ $("roster").innerHTML=LOL.map(p=>{
 
 // 자유랭크 비교: [이름, 아바타 index 또는 null, 판수, 승률, KDA, 킬, 데스, 어시, 킬관여, OP스코어, 분당딜, 딜비중, 라인전승률, 분당CS, 분당골드, 와드, 펜타]
 const FX=[
+  ["장동균",5,40,53,2.58,8.8,5.8,6.2,51,6.1,953.2,26.5,63,7.1,455,24,0],
   ["박주원",null,279,49,2.81,7.7,5.8,8.6,54,5.9,867.5,23.8,48,6.7,447.5,22,2],
   ["김대현",1,104,52,2.16,7.3,6.9,7.7,50,5.6,930.1,25.9,64,7.6,465.2,32,0],
   ["정영권",null,93,52,3.02,4.4,5.5,12.4,56,5.8,655.6,17.5,52,4.1,355.4,61,0],
@@ -308,7 +311,7 @@ const faceOf=(nm,i)=>i!=null?av(i):`<span class="av" style="background:#5a6b7d">
 $("cmp").innerHTML=`<thead><tr><th>이름</th>${COLS.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>`+FX.map(r=>`<tr class="${r[2]<30?"sm":""}"><td>${r[0]}${r[1]!=null?' <span style="color:var(--gold);font-size:11px">피고</span>':""}</td>${COLS.map(([n,k,u])=>`<td class="${k!==2&&r[2]>=30&&r[k]===best[k]&&r[k]!==0?"w":""}">${r[k]}${u||""}</td>`).join("")}</tr>`).join("")+`</tbody>`;
 const W=[["OP스코어 (op.gg 종합 평가)",9],["분당 딜량",10],["평균 킬",5],["KDA",4],["승률",3],["라인전 승률",12],["분당 CS · 골드",13],["킬관여",8],["적게 죽기",6],["시야 (와드)",15],["펜타킬",16]];
 $("wins").innerHTML=W.map(([t,k])=>{const r=FX.find(x=>x[2]>=30&&x[k]===best[k]);return `<div class="win frame"><small>${t}</small><div>${r[0]}</div><small style="color:var(--soft)">${r[k]}${(COLS.find(c=>c[1]===k)||[])[2]||""}</small></div>`}).join("");
-$("mvp").innerHTML=`${faceOf("박주원",null)}<div><span class="en">Flex MVP</span><b>종합 1위 박주원 · 김김장백이 1위 김대현</b><span style="font-size:14px;color:var(--soft)">박주원은 OP스코어 5.9로 전체 1위예요. 김김장백이 중에서는 김대현이 OP스코어 5.6에 분당 딜·딜 비중·라인전·CS·골드까지 휩쓸었어요.</span></div>`;
+$("mvp").innerHTML=`${av(5)}<div><span class="en">Flex MVP</span><b>종합 1위 장동균</b><span style="font-size:14px;color:var(--soft)">OP스코어 6.1, 평균 킬 8.8, 분당 딜 953, 딜 비중 26.5%로 4개 항목 1위예요. 다만 자유랭크 40판이라 표본은 적은 편이에요. 판수가 많은 쪽에서는 박주원(279판, OP스코어 5.9)이 가장 높고, 김대현은 라인전·CS·골드 1위예요.</span></div>`;
 
 $("faces").innerHTML=P.map((p,i)=>`<div>${av(i)}${p.n}</div>`).join("");
 
