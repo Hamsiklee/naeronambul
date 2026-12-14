@@ -207,6 +207,24 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offse
 </section>
 
 <style>
+#club{border-top:1px solid var(--goldd)}
+.game{margin-top:16px;padding:6px;height:min(920px,88vh)}
+.game iframe{display:block;width:100%;height:100%;border:0;background:#0d1220}
+.club-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+.club-row a{color:var(--gold);font-weight:700;font-size:15px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.club-row a:hover{color:var(--gold2)}
+</style>
+<section id="club">
+  <div class="wrap">
+    <span class="en">Club House</span>
+    <h2 style="font-size:clamp(28px,5vw,38px)">클럽하우스 · 볼레로 FC 매니저</h2>
+    <p style="color:var(--soft);margin:6px 0 0">선수 사진·키·몸무게·능력치·특성을 정하고, 전술을 짠 뒤 3D 경기장에서 경기를 지켜보는 축구 감독 게임이에요. 편집한 명단과 전적은 각자 브라우저에 저장돼요.</p>
+    <div class="game frame"><iframe src="bolero.html" title="볼레로 FC 매니저 게임" loading="lazy" allow="fullscreen"></iframe></div>
+    <div class="club-row"><a href="bolero.html">게임만 크게 열기 →</a></div>
+  </div>
+</section>
+
+<style>
 #food{border-top:1px solid var(--goldd);background:linear-gradient(#010a1300,#000c)}
 .shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:16px}
 .item{padding:20px;display:grid;gap:6px;align-content:start}
