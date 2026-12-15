@@ -89,6 +89,7 @@ main{padding-block:20px 40px}
 .card .face{justify-self:center;align-self:center;width:58%;aspect-ratio:1;border-radius:50%;border:4px solid var(--gold);background:#26304a center/cover;display:grid;place-items:center;font-family:"Black Han Sans";font-size:46px;color:var(--dim)}
 .card .cname{text-align:center;font-family:"Black Han Sans";font-size:24px;border-top:2px solid rgba(242,193,78,.5);padding-top:6px}
 .card .cst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;font-size:13px;text-align:center}
+.card .ciq{text-align:center;font-size:13px;color:#cfe3ff;margin:2px 0 4px}.card .ciq b{font-family:"Black Han Sans";font-size:18px;color:#7fc8ff;margin-left:4px}
 .card .cst b{font-family:"Black Han Sans";font-size:18px;color:var(--gold);margin-right:4px}
 .card .numbg{position:absolute;right:-6px;bottom:70px;font-family:"Black Han Sans";font-size:120px;color:rgba(255,255,255,.05);pointer-events:none}
 .ed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
@@ -231,7 +232,7 @@ tr.mvp td{background:#3a2d0c}
   </div>
   <div id="post" class="panel hide" style="margin-top:16px">
     <div class="toolbar"><h2 id="resT">경기 종료</h2><button class="btn red" id="again">다음 경기</button></div>
-    <table><thead><tr><th>선수</th><th>포지션</th><th>골</th><th>도움</th><th>태클</th><th>선방</th><th>평점</th></tr></thead><tbody id="resB"></tbody></table>
+    <table><thead><tr><th>선수</th><th>포지션</th><th>골</th><th>도움</th><th>태클</th><th>선방</th><th>위치 선정</th><th>평점</th></tr></thead><tbody id="resB"></tbody></table>
   </div>
 </section>
 </main>
@@ -248,7 +249,7 @@ const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1);if(c<0xac00||c>0xd7a3)retu
 const POS=['GK','CB','LB','RB','LWB','RWB','CDM','CM','CAM','LM','RM','LW','RW','ST'];
 const POSKO={LWB:'왼쪽 윙백',RWB:'오른쪽 윙백',GK:'골키퍼',CB:'센터백',LB:'왼쪽 풀백',RB:'오른쪽 풀백',CDM:'수비형 미드필더',CM:'중앙 미드필더',CAM:'공격형 미드필더',LM:'왼쪽 미드필더',RM:'오른쪽 미드필더',LW:'왼쪽 윙어',RW:'오른쪽 윙어',ST:'스트라이커'};
 const GRP={LWB:'DF',RWB:'DF',GK:'GK',CB:'DF',LB:'DF',RB:'DF',CDM:'MF',CM:'MF',CAM:'MF',LM:'MF',RM:'MF',LW:'FW',RW:'FW',ST:'FW'};
-const SK=[['pac','속력'],['sho','슈팅'],['pas','패스'],['dri','드리블'],['def','수비'],['phy','피지컬'],['gk','골키핑']];
+const SK=[['pac','속력'],['sho','슈팅'],['pas','패스'],['dri','드리블'],['def','수비'],['phy','피지컬'],['iq','축구지능'],['gk','골키핑']];
 const WT={LWB:{pac:.35,def:.25,pas:.25,phy:.15},RWB:{pac:.35,def:.25,pas:.25,phy:.15},GK:{gk:.8,phy:.1,pas:.1},CB:{def:.5,phy:.3,pac:.1,pas:.1},LB:{def:.35,pac:.3,pas:.2,phy:.15},RB:{def:.35,pac:.3,pas:.2,phy:.15},CDM:{def:.4,pas:.3,phy:.2,dri:.1},CM:{pas:.4,dri:.2,def:.2,sho:.1,phy:.1},CAM:{pas:.35,dri:.3,sho:.25,pac:.1},LM:{pac:.3,pas:.3,dri:.25,sho:.15},RM:{pac:.3,pas:.3,dri:.25,sho:.15},LW:{pac:.35,dri:.35,sho:.2,pas:.1},RW:{pac:.35,dri:.35,sho:.2,pas:.1},ST:{sho:.5,pac:.2,phy:.15,dri:.15}};
 const TRAITS=[
  {id:'header',n:'파워 헤더',d:'공중볼 경합·헤더 슛 강화'},
@@ -284,7 +285,7 @@ const FORMS={
 };
 function formOf(n){n=n||S.tac.form;const base=FORMS[n]||(S.custom&&S.custom[n]);const L=S.tac.layouts&&S.tac.layouts[n];if(L&&base&&L.length===base.length)return L;return base;}
 function allForms(){return[...Object.keys(FORMS),...Object.keys(S.custom||{})];}
-function ovrAt(p,pos){const w=WT[pos];let s=0;for(const k in w)s+=p.s[k]*w[k];if(pos==='CB'||pos==='ST'||pos==='GK')s+=(p.h-180)*.12;
+function ovrAt(p,pos){const w=WT[pos];let s=0;for(const k in w)s+=p.s[k]*w[k];s+=((p.s.iq??65)-65)*.06;if(pos==='CB'||pos==='ST'||pos==='GK')s+=(p.h-180)*.12;
  const pen=p.pos===pos?0:p.pos2===pos?1:GRP[p.pos]===GRP[pos]?3:(pos==='GK'||p.pos==='GK')?30:9;return clamp(Math.round(s-pen),1,99);}
 const ovr=p=>ovrAt(p,p.pos);
 const ovrCol=v=>v>=80?'#f2c14e':v>=70?'#3ccf7a':v>=60?'#6aa8ff':'#9aa5bd';
@@ -293,14 +294,14 @@ const DEF_TR={};
 let uid=1;
 function genStats(pos,base){const s={};for(const [k] of SK)s[k]=Math.round(clamp(base-12+rnd()*8,20,99));
  for(const k in WT[pos])if(WT[pos][k]>=.15)s[k]=Math.round(clamp(base+rnd()*7-2,20,99));
- s.gk=pos==='GK'?Math.round(clamp(base+3+rnd()*4,20,99)):Math.round(15+rnd()*15);return s;}
+ s.iq=Math.round(clamp(base-6+rnd()*12,30,99));s.gk=pos==='GK'?Math.round(clamp(base+3+rnd()*4,20,99)):Math.round(15+rnd()*15);return s;}
 function newPlayer(name,pos,num,base=66,pos2=''){const st=genStats(pos,base);if(pos2)for(const k in WT[pos2])if(WT[pos2][k]>=.15)st[k]=Math.max(st[k],Math.round(base-3+rnd()*5));if(pos2==='GK')st.gk=Math.round(base-2+rnd()*5);return{id:uid++,name,pos,pos2,num,h:Math.round(pos==='GK'||pos==='CB'?183+rnd()*8:172+rnd()*10),w:0,s:st,tr:(DEF_TR[num]||[]).slice(),photo:''};}
 function defaultSquad(){return DEF_NAMES.map(([n,p,p2,k])=>{const pl=newPlayer(n,p,k,63+rnd()*9,p2);pl.w=Math.round(pl.h-108+rnd()*8);return pl;});}
 
 /* ===== state ===== */
 const KEY='bolero-fc-v2';
 let S;
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.squad&&j.squad.length){S=j;uid=Math.max(...S.squad.map(p=>p.id))+1;return;}}catch(e){}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.squad&&j.squad.length){S=j;S.squad.forEach(p=>{if(p.s.iq==null)p.s.iq=Math.round(55+rnd()*22);});uid=Math.max(...S.squad.map(p=>p.id))+1;return;}}catch(e){}
  S={squad:defaultSquad(),tac:{form:'4-3-3',slots:[],ment:0,press:1,tempo:1},sel:null,rec:{w:0,d:0,l:0},opp:2,dur:1};S.tac.slots=autoPick('4-3-3');S.sel=S.squad[0].id;}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){flash('저장 공간이 부족해요. 사진 몇 장을 지워 주세요.');}},250);}
 const byId=id=>S.squad.find(p=>p.id===id);
@@ -331,8 +332,8 @@ function renderSquad(){
  renderEditor();head();
 }
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('.prow');if(!b)return;S.sel=+b.dataset.id;save();renderSquad();});
-function cardHTML(p){const o=ovr(p);const st=SK.filter(([k])=>p.pos==='GK'?['gk','pas','phy','pac','def','dri'].includes(k):k!=='gk').slice(0,6);
- return`<div class="card"><span class="numbg">${p.num}</span><div class="top"><div><div class="big">${o}</div><div class="pos">${p.pos}</div>${p.pos2?`<div style="font-size:13px;color:var(--dim)">${p.pos2}</div>`:''}</div><div style="text-align:right;font-size:13px;color:var(--dim)">${p.h}cm<br>${p.w}kg</div></div><div class="face" ${photoStyle(p)}>${p.photo?'':initial(p)}</div><div><div class="cname">${esc(p.name)}</div><div class="cst">${st.map(([k,n])=>`<span><b>${p.s[k]}</b>${n}</span>`).join('')}</div></div></div>`;}
+function cardHTML(p){const o=ovr(p);const st=SK.filter(([k])=>p.pos==='GK'?['gk','pas','phy','pac','def','dri'].includes(k):k!=='gk'&&k!=='iq').slice(0,6);
+ return`<div class="card"><span class="numbg">${p.num}</span><div class="top"><div><div class="big">${o}</div><div class="pos">${p.pos}</div>${p.pos2?`<div style="font-size:13px;color:var(--dim)">${p.pos2}</div>`:''}</div><div style="text-align:right;font-size:13px;color:var(--dim)">${p.h}cm<br>${p.w}kg</div></div><div class="face" ${photoStyle(p)}>${p.photo?'':initial(p)}</div><div><div class="cname">${esc(p.name)}</div><div class="ciq">축구지능 <b>${p.s.iq}</b></div><div class="cst">${st.map(([k,n])=>`<span><b>${p.s[k]}</b>${n}</span>`).join('')}</div></div></div>`;}
 function renderEditor(){
  const p=byId(S.sel);if(!p){$('#editor').innerHTML='<p>선수를 골라 주세요.</p>';return;}
  $('#editor').innerHTML=`<div id="cardBox">${cardHTML(p)}</div>
@@ -344,7 +345,7 @@ function renderEditor(){
   <label class="full">부 포지션<select id="e-pos2"><option value="">없음</option>${POS.map(x=>`<option value="${x}" ${x===p.pos2?'selected':''}>${x} ${POSKO[x]}</option>`).join('')}</select></label>
   <div class="full sl"><span>키</span><input type="range" id="e-h" min="155" max="205" value="${p.h}"><output id="o-h">${p.h}</output></div>
   <div class="full sl"><span>몸무게</span><input type="range" id="e-w" min="45" max="110" value="${p.w}"><output id="o-w">${p.w}</output></div>
-  <p class="full" style="margin:0;font-size:13px;color:var(--dim)">키가 크면 공중볼·몸싸움에 유리하고, 몸무게가 많이 나가면 몸싸움은 세지만 속도가 조금 줄어요.</p>
+  <p class="full" style="margin:0;font-size:13px;color:var(--dim)">키가 크면 공중볼·몸싸움에 유리하고, 몸무게가 많이 나가면 몸싸움은 세지만 속도가 조금 줄어요. 축구지능이 높으면 경기에서 제자리를 잘 잡고 빈 공간을 찾아가며 판단이 좋아지고 체력도 아껴 써요. 낮으면 엉뚱한 곳을 헤매고 반응이 늦어요.</p>
   ${SK.map(([k,n])=>`<div class="full sl"><span>${n}</span><input type="range" data-k="${k}" min="20" max="99" value="${p.s[k]}"><output id="o-${k}">${p.s[k]}</output></div>`).join('')}
   <div class="full"><p style="margin:6px 0;font-weight:700">특성 <span style="font-weight:400;color:var(--dim);font-size:13px">(최대 3개)</span></p><div class="trs" id="trs">${TRAITS.map(t=>`<button class="tr" data-t="${t.id}" aria-pressed="${p.tr.includes(t.id)}">${t.n}<small>${t.d}</small></button>`).join('')}</div></div>
   <div class="full" style="display:flex;justify-content:flex-end"><button class="btn" id="delP">이 선수 방출</button></div>
@@ -401,7 +402,7 @@ function renderTactic(){fixSlots();
   if(!p)return`<button class="slot empty" data-i="${i}" aria-pressed="${pickSlot===i}" style="${st}"><span class="ph">+</span><span class="sn">비어 있음</span><span class="so">${pos}</span></button>`;
   const o=ovrAt(p,pos);return`<button class="slot" data-i="${i}" data-drag="${p.id}" data-from="${i}" aria-pressed="${pickSlot===i}" style="${st}"><span class="ph" ${photoStyle(p)}>${p.photo?'':esc(p.num)}</span><span class="sn">${esc(p.name)}</span><span class="so">${pos} ${o}</span></button>`;}).join('');
  renderPick();seg('#ment','ment');seg('#press','press');seg('#tempo','tempo');
- const L={공격:[],중원:[],수비:[],골문:[]};f.forEach(([pos],i)=>{const p=byId(S.tac.slots[i]);if(!p)return;const g=GRP[pos];L[g==='FW'?'공격':g==='MF'?'중원':g==='DF'?'수비':'골문'].push(ovrAt(p,pos));});
+ const L={공격:[],중원:[],수비:[],골문:[],축구지능:[]};f.forEach(([pos],i)=>{const p=byId(S.tac.slots[i]);if(!p)return;const g=GRP[pos];L[g==='FW'?'공격':g==='MF'?'중원':g==='DF'?'수비':'골문'].push(ovrAt(p,pos));L.축구지능.push(p.s.iq);});
  $('#lines').innerHTML=Object.entries(L).map(([k,v])=>{const a=v.length?Math.round(v.reduce((x,y)=>x+y)/v.length):0;return`<div class="rate"><span>${k}</span><span class="tr0"><i style="width:${a}%;background:${ovrCol(a)}"></i></span><b>${a}</b></div>`;}).join('');
  head();
 }
@@ -478,7 +479,8 @@ const rname=()=>SUR[rnd()*SUR.length|0]+GIV[rnd()*GIV.length|0]+GIV[rnd()*GIV.le
 let M=null;
 function oppSquad(o){return FORMS[o.f].map(([pos],i)=>{const p={id:-(i+1),name:rname(),pos,num:i===0?1:i+2,h:Math.round(pos==='GK'||pos==='CB'?182+rnd()*9:172+rnd()*11),s:genStats(pos,o.o+rnd()*6-3),tr:[],photo:''};p.w=Math.round(p.h-106+rnd()*8);
  if(rnd()<.3)p.tr.push(TRAITS[rnd()*10|0].id);if(pos==='GK'&&rnd()<.4)p.tr.push('save');return p;});}
-function makeP(d,team,pos,bx,by,lead){return{d,team,pos,bx,by,x:0,y:0,vx:0,vy:0,face:team?Math.PI:0,cool:0,tcool:0,sta:1,lead,phase:rnd()*6,st:{g:0,a:0,sh:0,tk:0,sv:0,ps:0,con:0},force:null};}
+const iqOf=p=>clamp(eff(p,'iq')/99);
+function makeP(d,team,pos,bx,by,lead){return{ltx:null,lty:null,d,team,pos,bx,by,x:0,y:0,vx:0,vy:0,face:team?Math.PI:0,cool:0,tcool:0,sta:1,lead,phase:rnd()*6,st:{g:0,a:0,sh:0,tk:0,sv:0,ps:0,con:0,dev:0,devN:0},force:null};}
 const has=(p,t)=>p.d.tr.includes(t);
 const eff=(p,k)=>p.d.s[k]*(.82+.18*p.sta)+p.lead;
 const physF=p=>clamp((p.d.h-165)/40)*.5+clamp((p.d.w-55)/45)*.5;
@@ -519,11 +521,11 @@ function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;con
 function choosePass(p,safe,back){const T=M.teams[p.team],opp=M.teams[1-p.team].ps;let best=null,bs=-1e9;const [prx]=rel(p.team,p.x,p.y);
  for(const q of T.ps){if(q===p)continue;const d=dist(p,q);if(d<4||d>(safe?48:38))continue;const [qrx]=rel(p.team,q.x,q.y);const fwd=qrx-prx;if(back&&fwd>2)continue;
   let open=10,lane=10;for(const o of opp){open=Math.min(open,dist(o,q));lane=Math.min(lane,segDist(o.x,o.y,p.x,p.y,q.x,q.y));}
-  let s=fwd*.16*(1+T.tac.ment*.35)*(has(p,'playmaker')?1.4:1)+open*.25+Math.min(lane,4)*.5-d*.03+rnd()*.9;if(lane<1.3)s-=3;if(q.pos==='GK')s-=2.5;
+  const iq=iqOf(p);let s=fwd*.16*(1+T.tac.ment*.35)*(has(p,'playmaker')?1.4:1)+open*.25*(.6+.8*iq)+Math.min(lane,4)*.5-d*.03+rnd()*(.3+1.4*(1-iq));if(lane<1.3)s-=3*(.3+.7*iq);if(q.pos==='GK')s-=2.5;
   if(s>bs){bs=s;best=q;}}
  return best;}
 function doPass(p,q){const b=M.ball;const tx=q.x+q.vx*.5,ty=q.y+q.vy*.5,d=Math.hypot(tx-p.x,ty-p.y);
- const acc=eff(p,'pas')+(has(p,'playmaker')?10:0);const err=(1-acc/105)*.2*(rnd()*2-1)*(1+d/30);
+ const acc=eff(p,'pas')+(has(p,'playmaker')?10:0);const err=(1-acc/105)*.2*(rnd()*2-1)*(1+d/30)*(1.5-iqOf(p));
  const a=Math.atan2(ty-p.y,tx-p.x)+err,sp=clamp(d*.95+6,9,25),lob=d>27;
  b.owner=null;b.vx=Math.cos(a)*sp*(lob?.78:1);b.vy=Math.sin(a)*sp*(lob?.78:1);b.vz=lob?7:0;b.z=lob?.2:0;
  b.pass={from:p,to:q,team:p.team,checked:new Set()};b.lastTeam=p.team;p.st.ps++;M.lp[p.team]={p,t:M.t};p.face=a;}
@@ -532,7 +534,7 @@ function doShot(p,header){const b=M.ball;const [rx,ry]=rel(p.team,p.x,p.y);const
  const aim=34+(rnd()<.5?-1:1)*(1.2+rnd()*2.2),spread=(1-acc/100)*7+dG*.07;
  const ty=aim+(rnd()*2-1)*spread,tz=header?.3+rnd()*1.6:rnd()*(1+spread*.3);
  const onT=ty>GY0+.1&&ty<GY1-.1&&tz<GH-.05;
- const gk=gkOf(1-p.team);let sv=.34+eff(gk,'gk')/99*.46-eff(p,'sho')/99*.24+dG/60*.28+(has(gk,'save')?.1:0)-(has(p,'chip')&&dG<13?.12:0)-(header?.04:0);sv=clamp(sv,.1,.9);
+ const gk=gkOf(1-p.team);let sv=.34+(iqOf(gk)-.5)*.08+eff(gk,'gk')/99*.46-eff(p,'sho')/99*.24+dG/60*.28+(has(gk,'save')?.1:0)-(has(p,'chip')&&dG<13?.12:0)-(header?.04:0);sv=clamp(sv,.1,.9);
  const [gx,gy]=rel(p.team,PL+.4,ty);const d=Math.hypot(gx-p.x,gy-p.y),sp=header?15:20+eff(p,'sho')*.09,T=d/sp;
  b.owner=null;b.vx=(gx-p.x)/T;b.vy=(gy-p.y)/T;b.z=header?2:0.1;b.vz=(tz-b.z+4.9*T*T)/T;
  b.shot={by:p,team:p.team,onT,saved:onT&&rnd()<sv,t:0,ty,header};b.pass=null;b.lastTeam=p.team;
@@ -568,7 +570,7 @@ function stepOwner(p,dt){const b=M.ball,T=M.teams[p.team];p.cool-=dt;const [rx,r
   if(p.force){const f=p.force;p.force=null;if(f==='cross'){doCross(p);return;}const q=choosePass(p,true,f==='back');if(q){doPass(p,q);return;}}
   if(p.pos==='GK'){const q=choosePass(p,true);if(q){doPass(p,q);return;}}
   const dG=Math.hypot(PL-rx,34-ry);
-  let sp=dG<20?.6:dG<27?.3:dG<32?.07:0;if(has(p,'longshot')&&dG<31)sp+=.12;sp*=1+T.tac.ment*.25;
+  const qi=iqOf(p);let sp=dG<20?.6*(.75+.4*qi):dG<27?.3:dG<32?.07*(1.9-1.5*qi):0;if(has(p,'longshot')&&dG<31)sp+=.12;sp*=1+T.tac.ment*.25;
   if(sp&&rnd()<sp){doShot(p);return;}
   if(rx>74&&(ry<17||ry>51)&&rnd()<.42+(has(p,'cross')?.15:0)){doCross(p);return;}
   const pr=od<3.4,pp=(pr?.6:.22)*[.8,1,1.25][T.tac.tempo]*(has(p,'playmaker')?1.2:1);
@@ -581,7 +583,7 @@ function stepOwner(p,dt){const b=M.ball,T=M.teams[p.team];p.cool-=dt;const [rx,r
 function move(p,tx,ty,dt,sprint,ball){const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);const ms=maxSpd(p,ball)*(sprint?1:.72);const sp=Math.min(ms,d*1.6);
  const dvx=d>.05?dx/d*sp:0,dvy=d>.05?dy/d*sp:0,k=Math.min(1,dt*(ball?5:4));p.vx+=(dvx-p.vx)*k;p.vy+=(dvy-p.vy)*k;
  p.x=clamp(p.x+p.vx*dt,-1,PL+1);p.y=clamp(p.y+p.vy*dt,-1,PW+1);const s=Math.hypot(p.vx,p.vy);if(s>.4)p.face=Math.atan2(p.vy,p.vx);
- p.sta=Math.max(.35,p.sta-dt/M.D*(.18+.32*s/8)*(has(p,'engine')?.5:1));}
+ p.sta=Math.max(.35,p.sta-dt/M.D*(.18+.32*s/8)*(has(p,'engine')?.5:1)*(1.25-.5*iqOf(p)));}
 function formTarget(p){const b=M.ball,T=M.teams[p.team];const [brx,bry]=rel(p.team,b.x,b.y);const att=possTeam()===p.team;
  if(p.pos==='GK'){let ry=34+(bry-34)*.18,rx=brx<35?3.5:6;if(b.shot&&b.shot.team!==p.team){const sy=PW-b.shot.ty;rx=1.2;ry=b.shot.saved?sy:lerp(ry,sy,.35);return rel(p.team,rx,ry);}return rel(p.team,rx,clamp(ry,30,38));}
  let sh=(brx-50)*.42+T.tac.ment*5+(att?9:-5);let rx=p.bx+sh;
@@ -607,6 +609,14 @@ function step(dt){const b=M.ball;
   else if(b.owner&&press.includes(p)){const pf=[.85,1,1.12][M.teams[p.team].tac.press];tx=b.owner.x;ty=b.owner.y;sp=pf>=1;
    if(dist(p,b.owner)<1.7&&p.tcool<=0)tackle(p,b.owner);}
   else if(p.pos==='GK'&&!b.owner&&!b.shot){const [brx,bry]=rel(p.team,b.x,b.y);if(brx<14&&Math.abs(bry-34)<17&&b.z<2.5){tx=b.x;ty=b.y;sp=true;}}
+  else if(p.pos!=='GK'){const q=iqOf(p);
+   if(possTeam()===p.team){let o=null,od=1e9;for(const e of M.teams[1-p.team].ps){const d=dist(e,p);if(d<od){od=d;o=e;}}if(o&&od<7&&od>.01){tx+=(p.x-o.x)/od*q*4;ty+=(p.y-o.y)/od*q*4;}
+    if(GRP[p.pos]!=='DF'){const [prx]=rel(p.team,p.x,p.y),[brx]=rel(p.team,b.x,b.y);if(prx>brx-2){const [fx]=rel(p.team,1,0);tx+=(p.team?-1:1)*q*q*6;}}}
+   else if(b.owner&&GRP[p.pos]!=='FW'){let o=null,od=1e9;for(const e of M.teams[1-p.team].ps){if(e===b.owner||e.pos==='GK')continue;const d=Math.hypot(e.x-tx,e.y-ty);if(d<od){od=d;o=e;}}
+    if(o&&od<14){const gx=p.team?PL:0;const ang=Math.atan2(34-o.y,gx-o.x);const mx=o.x+Math.cos(ang)*1.8,my=o.y+Math.sin(ang)*1.8;const w=q*q*.75;tx=lerp(tx,mx,w);ty=lerp(ty,my,w);}}
+   const ix=tx,iy=ty,err=(1-q)*8;tx+=Math.sin(M.t*.37+p.phase)*err;ty+=Math.cos(M.t*.29+p.phase*1.7)*err;
+   if(p.ltx==null){p.ltx=tx;p.lty=ty;}const k=Math.min(1,dt*(.4+3.2*q));p.ltx+=(tx-p.ltx)*k;p.lty+=(ty-p.lty)*k;tx=p.ltx;ty=p.lty;
+   if(p.team===0){p.st.dev+=Math.hypot(p.x-ix,p.y-iy);p.st.devN++;}}
   if(p.pos==='GK'&&b.shot&&b.shot.team!==p.team)sp=true;
   move(p,tx,ty,dt,sp,false);
  }
@@ -614,7 +624,7 @@ function step(dt){const b=M.ball;
  for(let i=0;i<M.all.length;i++)for(let j=i+1;j<M.all.length;j++){const a=M.all[i],c=M.all[j];const dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);if(d<1.1&&d>.001){const k=(1.1-d)*.5/d;a.x-=dx*k;a.y-=dy*k;c.x+=dx*k;c.y+=dy*k;}}
  ballPhys(dt);
 }
-function tackle(t,o){t.tcool=1.1;const s=clamp(.3+(eff(t,'def')-eff(o,'dri'))/99*1.1+(physF(t)-physF(o))*.25+(has(t,'wall')?.14:0)-(has(o,'dribbler')?.13:0),.07,.8);
+function tackle(t,o){t.tcool=1.1;const s=clamp(.3+(iqOf(t)-.5)*.22+(eff(t,'def')-eff(o,'dri'))/99*1.1+(physF(t)-physF(o))*.25+(has(t,'wall')?.14:0)-(has(o,'dribbler')?.13:0),.07,.8);
  if(rnd()<.06){ev(`${t.d.name}의 파울. 프리킥이 선언됩니다.`);o.cool=.9;o.force='pass';t.tcool=2.2;return;}
  if(rnd()<s){t.st.tk++;const b=M.ball;if(rnd()<.55){setOwner(t);if(rnd()<.35)ev(`${t.d.name}의 깔끔한 태클!`);}else{b.owner=null;b.vx=(rnd()*2-1)*6;b.vy=(rnd()*2-1)*6;b.lastTeam=t.team;b.pass=null;}o.tcool=.6;}
  else{o.cool=Math.min(o.cool,.15);if(rnd()<.12)ev(`${josa(o.d.name,'이','가')} 태클을 가볍게 벗겨냅니다.`);}
@@ -632,7 +642,7 @@ function ballPhys(dt){const b=M.ball;
  // pickups
  let cand=[];for(const p of M.all){const r=p.pos==='GK'?1.5:1.15;if(Math.hypot(p.x-b.x,p.y-b.y)<r&&b.z<(p.pos==='GK'?2.4:1.6))cand.push(p);}
  if(cand.length){const spd=Math.hypot(b.vx,b.vy);let pick=null;
-  if(b.pass){if(cand.includes(b.pass.to))pick=b.pass.to;else for(const p of cand){if(p.team!==b.pass.team){if(b.pass.checked.has(p))continue;b.pass.checked.add(p);if(rnd()<.05+eff(p,'def')*.004-eff(b.pass.from,'pas')*.0015+(has(p,'wall')?.1:0)-(has(b.pass.from,'playmaker')?.08:0)){pick=p;p.st.tk++;break;}}else if(spd<6){pick=p;break;}}}
+  if(b.pass){if(cand.includes(b.pass.to))pick=b.pass.to;else for(const p of cand){if(p.team!==b.pass.team){if(b.pass.checked.has(p))continue;b.pass.checked.add(p);if(rnd()<.05+(iqOf(p)-.5)*.3+eff(p,'def')*.004-eff(b.pass.from,'pas')*.0015+(has(p,'wall')?.1:0)-(has(b.pass.from,'playmaker')?.08:0)){pick=p;p.st.tk++;break;}}else if(spd<6){pick=p;break;}}}
   else{cand.sort((a,c)=>(physF(c)+rnd())-(physF(a)+rnd()));pick=cand[0];}
   if(pick){setOwner(pick);return;}}
  if(b.pass&&Math.hypot(b.vx,b.vy)<1.2)b.pass=null;
@@ -642,10 +652,10 @@ function ballPhys(dt){const b=M.ball;
 }
 function endMatch(){M.running=false;const [h,a]=M.score;const r=h>a?'w':h<a?'l':'d';S.rec[r]++;save();head();
  ev(`경기 종료! 최종 스코어 ${h} : ${a}.`);big('FULL TIME',`${h} : ${a}`,3000);
- const rows=M.teams[0].ps.map(p=>{let r=6.2+p.st.g*1.1+p.st.a*.7+p.st.tk*.18+p.st.sv*.45+p.st.ps*.02+p.st.sh*.08-(p.pos==='GK'?p.st.con*.35:GRP[p.pos]==='DF'?a*.15:0)+(h>a?.3:h<a?-.3:0);return{p,r:clamp(Math.round(r*10)/10,3,10)};});
+ const rows=M.teams[0].ps.map(p=>{const dv=p.st.devN?p.st.dev/p.st.devN:3;p.grade=p.pos==='GK'?'-':dv<6?'A':dv<8?'B':dv<10?'C':'D';let r=6.2+(p.pos==='GK'?0:clamp(8-dv,-3,3)*.15)+p.st.g*1.1+p.st.a*.7+p.st.tk*.18+p.st.sv*.45+p.st.ps*.02+p.st.sh*.08-(p.pos==='GK'?p.st.con*.35:GRP[p.pos]==='DF'?a*.15:0)+(h>a?.3:h<a?-.3:0);return{p,r:clamp(Math.round(r*10)/10,3,10)};});
  const mvp=rows.reduce((x,y)=>y.r>x.r?y:x);
  $('#resT').textContent=`${r==='w'?'승리':r==='l'?'패배':'무승부'}  ${h} : ${a}  vs ${M.teams[1].name}`;
- $('#resB').innerHTML=rows.map(({p,r})=>`<tr class="${p===mvp.p?'mvp':''}"><td>${esc(p.d.name)}${p===mvp.p?' (MVP)':''}</td><td>${p.pos}</td><td>${p.st.g}</td><td>${p.st.a}</td><td>${p.st.tk}</td><td>${p.st.sv}</td><td class="r" style="color:${r>=7.5?'#f2c14e':r>=6.5?'#3ccf7a':'#eef1f7'}">${r.toFixed(1)}</td></tr>`).join('');
+ $('#resB').innerHTML=rows.map(({p,r})=>`<tr class="${p===mvp.p?'mvp':''}"><td>${esc(p.d.name)}${p===mvp.p?' (MVP)':''}</td><td>${p.pos}</td><td>${p.st.g}</td><td>${p.st.a}</td><td>${p.st.tk}</td><td>${p.st.sv}</td><td>${p.grade}</td><td class="r" style="color:${r>=7.5?'#f2c14e':r>=6.5?'#3ccf7a':'#eef1f7'}">${r.toFixed(1)}</td></tr>`).join('');
  setTimeout(()=>$('#post').classList.remove('hide'),1500);}
 function renderStats(){if(!M)return;const tp=M.poss[0]+M.poss[1]||1,p0=Math.round(M.poss[0]/tp*100);
  const row=(n,a,b,pa)=>`<div class="st3"><p>${n}</p><b>${a}</b><span class="bar"><i style="width:${pa}%"></i></span><b>${b}</b></div>`;
