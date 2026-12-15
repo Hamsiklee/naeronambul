@@ -124,6 +124,13 @@ input[type=range]{accent-color:var(--red);width:100%;height:28px}
 .forms button{padding:8px 11px;font-size:14px}
 .slot{touch-action:none;cursor:grab}
 .slot.empty .ph{background:rgba(0,0,0,.35);border-style:dashed;color:#fff;font-size:26px}
+.field.moving{outline:3px dashed var(--gold);outline-offset:-8px}
+.field.moving .slot{cursor:move}
+.field.moving .slot .ph{background-color:#1b2440}
+.saveF{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.saveF input{flex:1;min-width:140px;background:#0f1526;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px}
+.forms button.mine{border-style:dashed}
+#roleSeg button{padding:6px 10px;min-height:40px}
 .slot.over .ph{border-color:var(--grn);box-shadow:0 0 0 5px #3ccf7a88}
 .banner{background:#2a220c;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .banner .btn{min-height:36px;padding:4px 12px}
@@ -142,7 +149,7 @@ h3{font-size:20px;margin:16px 0 8px}
 </style>
 <section id="v-tactic" class="tac hide">
   <div class="panel">
-    <div class="toolbar"><h2>전술판</h2><button class="btn" id="clearXI">전체 비우기</button><button class="btn" id="auto">자동 배치</button></div>
+    <div class="toolbar"><h2>전술판</h2><div class="seg" id="tmode"><button data-m="place" aria-pressed="true">선수 배치</button><button data-m="move" aria-pressed="false">위치 조정</button></div><button class="btn" id="clearXI">전체 비우기</button><button class="btn" id="auto">자동 배치</button></div>
     <p class="hint">포메이션</p>
     <div class="forms" id="forms"></div>
     <p class="xi" id="xiCount"></p>
@@ -275,6 +282,8 @@ const FORMS={
  '5-3-2':[['GK',4,34],['LWB',28,7],['CB',18,22],['CB',16,34],['CB',18,46],['RWB',28,61],['CM',40,22],['CM',37,34],['CM',40,46],['ST',62,27],['ST',62,41]],
  '5-4-1':[['GK',4,34],['LWB',28,7],['CB',18,22],['CB',16,34],['CB',18,46],['RWB',28,61],['LM',44,12],['CM',40,27],['CM',40,41],['RM',44,56],['ST',62,34]],
 };
+function formOf(n){n=n||S.tac.form;const base=FORMS[n]||(S.custom&&S.custom[n]);const L=S.tac.layouts&&S.tac.layouts[n];if(L&&base&&L.length===base.length)return L;return base;}
+function allForms(){return[...Object.keys(FORMS),...Object.keys(S.custom||{})];}
 function ovrAt(p,pos){const w=WT[pos];let s=0;for(const k in w)s+=p.s[k]*w[k];if(pos==='CB'||pos==='ST'||pos==='GK')s+=(p.h-180)*.12;
  const pen=p.pos===pos?0:p.pos2===pos?1:GRP[p.pos]===GRP[pos]?3:(pos==='GK'||p.pos==='GK')?30:9;return clamp(Math.round(s-pen),1,99);}
 const ovr=p=>ovrAt(p,p.pos);
@@ -295,14 +304,14 @@ function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.squad&
  S={squad:defaultSquad(),tac:{form:'4-3-3',slots:[],ment:0,press:1,tempo:1},sel:null,rec:{w:0,d:0,l:0},opp:2,dur:1};S.tac.slots=autoPick('4-3-3');S.sel=S.squad[0].id;}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){flash('저장 공간이 부족해요. 사진 몇 장을 지워 주세요.');}},250);}
 const byId=id=>S.squad.find(p=>p.id===id);
-function autoPick(form){const used=new Set(),out=[];const slots=FORMS[form];
+function autoPick(form){const used=new Set(),out=[];const slots=formOf(form);
  const order=slots.map((s,i)=>i).sort((a,b)=>(slots[a][0]==='GK'?-1:0)-(slots[b][0]==='GK'?-1:0));
  const res=Array(slots.length).fill(null);
  for(const i of order){let best=null,bv=-1;for(const p of S.squad){if(used.has(p.id))continue;const v=ovrAt(p,slots[i][0]);if(v>bv){bv=v;best=p;}}if(best){used.add(best.id);res[i]=best.id;}}
  return res;}
-function fixSlots(){if(!FORMS[S.tac.form])S.tac.form='4-3-3';const f=FORMS[S.tac.form];if(!Array.isArray(S.tac.slots))S.tac.slots=[];if(S.tac.slots.length!==f.length){const t=S.tac.slots.slice(0,f.length);while(t.length<f.length)t.push(null);S.tac.slots=t;}const seen=new Set();S.tac.slots=S.tac.slots.map(id=>{if(id==null||!byId(id)||seen.has(id))return null;seen.add(id);return id;});}
+function fixSlots(){if(!formOf())S.tac.form='4-3-3';const f=formOf();if(!Array.isArray(S.tac.slots))S.tac.slots=[];if(S.tac.slots.length!==f.length){const t=S.tac.slots.slice(0,f.length);while(t.length<f.length)t.push(null);S.tac.slots=t;}const seen=new Set();S.tac.slots=S.tac.slots.map(id=>{if(id==null||!byId(id)||seen.has(id))return null;seen.add(id);return id;});}
 function xiCount(){fixSlots();return S.tac.slots.filter(x=>x!=null).length;}
-function xiOvr(){fixSlots();const f=FORMS[S.tac.form];const v=[];S.tac.slots.forEach((id,i)=>{if(id)v.push(ovrAt(byId(id),f[i][0]));});if(!v.length)return 0;const lead=S.tac.slots.some(id=>id&&byId(id).tr.includes('leader'))?2:0;return Math.round(v.reduce((a,b)=>a+b,0)/v.length)+lead;}
+function xiOvr(){fixSlots();const f=formOf();const v=[];S.tac.slots.forEach((id,i)=>{if(id)v.push(ovrAt(byId(id),f[i][0]));});if(!v.length)return 0;const lead=S.tac.slots.some(id=>id&&byId(id).tr.includes('leader'))?2:0;return Math.round(v.reduce((a,b)=>a+b,0)/v.length)+lead;}
 function flash(t){const m=$('#msg');m.textContent=t;setTimeout(()=>{if(m.textContent===t)m.textContent='';},3000);}
 
 /* ===== header / nav ===== */
@@ -376,16 +385,17 @@ $('#reset').addEventListener('click',()=>{if($('#reset').dataset.c!=='1'){$('#re
  try{localStorage.removeItem(KEY);}catch(e){}load();renderSquad();$('#reset').dataset.c='';$('#reset').textContent='처음 상태로';});
 
 /* ===== tactic ===== */
-let pickSlot=null,pickPlayer=null,pFilter='ALL',noClick=false;
+let pickSlot=null,pickPlayer=null,pFilter='ALL',noClick=false,tacMode='place',mv=null;
+function ensureLayout(){S.tac.layouts=S.tac.layouts||{};const n=S.tac.form;if(!S.tac.layouts[n])S.tac.layouts[n]=formOf().map(a=>a.slice());return S.tac.layouts[n];}
 const SEGS={ment:[[-1,'수비적'],[0,'균형'],[1,'공격적']],press:[[0,'내려앉기'],[1,'보통'],[2,'전방 압박']],tempo:[[0,'느리게'],[1,'보통'],[2,'빠르게']]};
 function seg(el,key,cb){$(el).innerHTML=SEGS[key].map(([v,n])=>`<button data-v="${v}" aria-pressed="${S.tac[key]===v}">${n}</button>`).join('');$(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tac[key]=+b.dataset.v;save();seg(el,key,cb);cb&&cb();};}
-function remap(oldF,old,newF){const O=FORMS[oldF]||[],N=FORMS[newF];const pool=old.map((id,i)=>id!=null&&byId(id)?{id,pos:O[i]?O[i][0]:byId(id).pos}:null).filter(Boolean);const res=Array(N.length).fill(null);
+function remap(oldF,old,newF){const O=formOf(oldF)||[],N=formOf(newF);const pool=old.map((id,i)=>id!=null&&byId(id)?{id,pos:O[i]?O[i][0]:byId(id).pos}:null).filter(Boolean);const res=Array(N.length).fill(null);
  const take=t=>N.forEach(([pos],i)=>{if(res[i]!=null)return;const k=pool.findIndex(q=>t(q,pos));if(k>=0){res[i]=pool[k].id;pool.splice(k,1);}});
  take((q,pos)=>q.pos===pos);take((q,pos)=>byId(q.id).pos===pos||byId(q.id).pos2===pos);take((q,pos)=>GRP[q.pos]===GRP[pos]);take(()=>true);return res;}
 function assign(i,id){const t=S.tac.slots,cur=t.indexOf(id);if(cur===i)return;const prev=t[i];if(cur>=0)t[cur]=prev;t[i]=id;save();}
 function renderTactic(){fixSlots();
- $('#forms').innerHTML=Object.keys(FORMS).map(f=>`<button data-f="${f}" aria-pressed="${f===S.tac.form}">${f}</button>`).join('');
- const f=FORMS[S.tac.form],n=xiCount();
+ $('#forms').innerHTML=allForms().map(f=>`<button data-f="${esc(f)}" class="${FORMS[f]?'':'mine'}" aria-pressed="${f===S.tac.form}">${esc(f)}</button>`).join('');$('#field').classList.toggle('moving',tacMode==='move');$$('#tmode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===tacMode));$('#clearXI').classList.toggle('hide',tacMode==='move');$('#auto').classList.toggle('hide',tacMode==='move');
+ const f=formOf(),n=xiCount();
  const xc=$('#xiCount');xc.textContent=`선발 ${n} / 11명`+(n<11?' · 빈 자리를 모두 채워야 경기를 할 수 있어요':'');xc.classList.toggle('warn',n<11);
  $('#field').innerHTML=f.map(([pos,x,y],i)=>{const p=byId(S.tac.slots[i]);const st=`left:${y/68*100}%;top:${4+(1-x/76)*90}%`;
   if(!p)return`<button class="slot empty" data-i="${i}" aria-pressed="${pickSlot===i}" style="${st}"><span class="ph">+</span><span class="sn">비어 있음</span><span class="so">${pos}</span></button>`;
@@ -395,7 +405,11 @@ function renderTactic(){fixSlots();
  $('#lines').innerHTML=Object.entries(L).map(([k,v])=>{const a=v.length?Math.round(v.reduce((x,y)=>x+y)/v.length):0;return`<div class="rate"><span>${k}</span><span class="tr0"><i style="width:${a}%;background:${ovrCol(a)}"></i></span><b>${a}</b></div>`;}).join('');
  head();
 }
-function renderPick(){const f=FORMS[S.tac.form];let banner;
+function renderPick(){const f=formOf();let banner;
+ if(tacMode==='move'){let h=`<h3 style="margin-top:0">포메이션 모양 바꾸기</h3><p class="hint">전술판의 동그라미를 끌어서 위치를 옮기세요. 자리를 누르면 그 자리의 역할(포지션)을 바꿀 수 있어요. 바꾼 모양은 포메이션마다 따로 기억되고, 경기에서도 그 위치를 기준으로 움직여요.</p>`;
+  if(pickSlot!=null&&f[pickSlot]){const pos=f[pickSlot][0];h+=`<div class="banner" style="flex-direction:column;align-items:stretch"><span><b>${esc(byId(S.tac.slots[pickSlot])?.name||'빈 자리')}</b> 자리 · 지금 역할 ${pos} ${POSKO[pos]}</span>${pos==='GK'?'<span class="hint" style="margin:0">골키퍼 자리는 역할을 바꿀 수 없어요.</span>':`<div class="seg" id="roleSeg">${POS.filter(x=>x!=='GK').map(x=>`<button data-r="${x}" aria-pressed="${x===pos}">${x}</button>`).join('')}</div>`}</div>`;}
+  h+=`<div class="row" style="justify-content:flex-start"><button class="btn" id="resetLayout">처음 모양으로 되돌리기</button>${S.custom&&S.custom[S.tac.form]?'<button class="btn" id="delCF">이 포메이션 삭제</button>':''}</div><div class="saveF"><input id="cfName" maxlength="14" placeholder="새 포메이션 이름 (예: 볼레로 4-3-3)"><button class="btn gold" id="saveCF">내 포메이션으로 저장</button></div><p class="hint" id="cfMsg" style="margin-top:6px"></p>`;
+  $('#pickBox').innerHTML=h;return;}
  if(pickSlot!=null){const pos=f[pickSlot][0],cur=byId(S.tac.slots[pickSlot]);banner=`<div class="banner"><span><b>${pos} ${POSKO[pos]}</b> 자리를 골랐어요. 아래에서 넣을 선수를 누르세요.</span>${cur?`<button class="btn" id="unset">${esc(cur.name)} 빼기</button>`:''}<button class="btn" id="cancelPick">취소</button></div>`;}
  else if(pickPlayer!=null&&byId(pickPlayer)){banner=`<div class="banner"><span><b>${esc(byId(pickPlayer).name)}</b> 선수를 골랐어요. 전술판에서 넣을 자리를 누르세요.</span><button class="btn" id="cancelPick">취소</button></div>`;}
  else banner=`<p class="hint">선수를 끌어서 전술판 자리에 놓거나, 자리를 먼저 누르고 선수를 고르세요. 선발 선수를 전술판 밖으로 끌어내면 벤치로 빠져요. 휴대폰에서는 왼쪽 점 부분을 잡고 끌어요.</p>`;
@@ -406,8 +420,13 @@ function renderPick(){const f=FORMS[S.tac.form];let banner;
   return`<div class="prow drow${at>=0?' in':''}" role="button" tabindex="0" data-pid="${p.id}" data-drag="${p.id}" ${at>=0?`data-from="${at}"`:''} aria-pressed="${pickPlayer===p.id}"><span class="grip" aria-hidden="true"></span><span class="ph" ${photoStyle(p)}>${p.photo?'':initial(p)}</span><span class="num">${p.num}</span><span class="nm"><b>${esc(p.name)}</b><span>${p.pos}${p.pos2?'/'+p.pos2:''} · ${at>=0?'선발 '+f[at][0]:'벤치'}</span></span><span class="ovr" style="color:${ovrCol(o)}">${o}</span></div>`;}).join('')}</div>`;
 }
 $('#forms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const nf=b.dataset.f;if(nf===S.tac.form)return;S.tac.slots=remap(S.tac.form,S.tac.slots,nf);S.tac.form=nf;pickSlot=null;save();renderTactic();});
-$('#field').addEventListener('click',e=>{if(noClick)return;const b=e.target.closest('.slot');if(!b)return;const i=+b.dataset.i;if(pickPlayer!=null){assign(i,pickPlayer);pickPlayer=null;}else pickSlot=pickSlot===i?null:i;renderTactic();});
+$('#field').addEventListener('click',e=>{if(noClick)return;const b=e.target.closest('.slot');if(!b)return;const i=+b.dataset.i;if(tacMode==='move'){pickSlot=pickSlot===i?null:i;renderTactic();return;}if(pickPlayer!=null){assign(i,pickPlayer);pickPlayer=null;}else pickSlot=pickSlot===i?null:i;renderTactic();});
 $('#pickBox').addEventListener('click',e=>{if(noClick)return;const t=e.target;
+ if(tacMode==='move'){const rb=t.closest('#roleSeg button');if(rb&&pickSlot!=null){const L=ensureLayout();L[pickSlot]=[rb.dataset.r,L[pickSlot][1],L[pickSlot][2]];save();renderTactic();return;}
+  if(t.closest('#resetLayout')){if(S.tac.layouts)delete S.tac.layouts[S.tac.form];pickSlot=null;save();renderTactic();return;}
+  if(t.closest('#delCF')){const n=S.tac.form;const nf='4-3-3';S.tac.slots=remap(n,S.tac.slots,nf);delete S.custom[n];if(S.tac.layouts)delete S.tac.layouts[n];S.tac.form=nf;pickSlot=null;save();renderTactic();return;}
+  if(t.closest('#saveCF')){let n=($('#cfName').value||'').trim().slice(0,14);if(!n){$('#cfMsg').textContent='이름을 적어 주세요.';return;}if(FORMS[n])n+=' (내)';S.custom=S.custom||{};S.custom[n]=formOf().map(a=>a.slice());if(S.tac.layouts){delete S.tac.layouts[n];}S.tac.form=n;save();renderTactic();$('#cfMsg').textContent=`「${n}」로 저장했어요. 포메이션 목록에 점선 버튼으로 나와요.`;return;}
+  return;}
  if(t.closest('#cancelPick')){pickSlot=pickPlayer=null;renderTactic();return;}
  if(t.closest('#unset')){S.tac.slots[pickSlot]=null;pickSlot=null;save();renderTactic();return;}
  const fb=t.closest('#pf button');if(fb){pFilter=fb.dataset.k;renderPick();return;}
@@ -416,9 +435,16 @@ $('#pickBox').addEventListener('click',e=>{if(noClick)return;const t=e.target;
 $('#pickBox').addEventListener('keydown',e=>{const r=e.target.closest('.drow');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click();}});
 $('#auto').addEventListener('click',()=>{S.tac.slots=autoPick(S.tac.form);pickSlot=pickPlayer=null;save();renderTactic();});
 $('#clearXI').addEventListener('click',()=>{S.tac.slots=S.tac.slots.map(()=>null);pickSlot=pickPlayer=null;save();renderTactic();});
+$('#tmode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tacMode=b.dataset.m;pickSlot=pickPlayer=null;renderTactic();});
+document.addEventListener('pointerdown',e=>{if(tacMode!=='move'||e.button>0)return;const sl=e.target.closest('#field .slot');if(!sl)return;mv={i:+sl.dataset.i,el:sl,x:e.clientX,y:e.clientY,moved:false};},true);
+document.addEventListener('pointermove',e=>{if(!mv)return;if(!mv.moved&&Math.hypot(e.clientX-mv.x,e.clientY-mv.y)<5)return;mv.moved=true;e.preventDefault();
+ const r=$('#field').getBoundingClientRect();mv.lp=clamp((e.clientX-r.left)/r.width,.03,.97);mv.tp=clamp((e.clientY-r.top)/r.height,.03,.97);mv.el.style.left=mv.lp*100+'%';mv.el.style.top=mv.tp*100+'%';},{passive:false});
+function endMove(cancel){if(!mv)return;const m=mv;mv=null;if(!m.moved)return;noClick=true;setTimeout(()=>noClick=false,0);if(cancel){renderTactic();return;}
+ const L=ensureLayout();const gk=L[m.i][0]==='GK';let x=(1-(m.tp*100-4)/90)*76,y=m.lp*68;x=clamp(x,gk?1:6,gk?16:75);y=clamp(y,1,67);L[m.i]=[L[m.i][0],Math.round(x*2)/2,Math.round(y*2)/2];save();pickSlot=m.i;renderTactic();}
+document.addEventListener('pointerup',()=>endMove(false));document.addEventListener('pointercancel',()=>endMove(true));
 // drag and drop (mouse + touch)
 let drag=null;
-document.addEventListener('pointerdown',e=>{const src=e.target.closest('#v-tactic [data-drag]');if(!src||e.button>0)return;
+document.addEventListener('pointerdown',e=>{if(tacMode==='move')return;const src=e.target.closest('#v-tactic [data-drag]');if(!src||e.button>0)return;
  if(src.classList.contains('drow')&&e.pointerType!=='mouse'&&!e.target.closest('.grip'))return;
  drag={id:+src.dataset.drag,from:src.dataset.from!=null?+src.dataset.from:null,x:e.clientX,y:e.clientY,moved:false,over:null};});
 document.addEventListener('pointermove',e=>{if(!drag)return;
@@ -459,7 +485,7 @@ const physF=p=>clamp((p.d.h-165)/40)*.5+clamp((p.d.w-55)/45)*.5;
 const aerial=p=>clamp((p.d.h-165)/40)*55+eff(p,'phy')*.35+(has(p,'header')?18:0);
 function maxSpd(p,ball){let v=5.2+eff(p,'pac')/99*3.6-Math.max(0,p.d.w-80)*.03;if(ball)v*=has(p,'speed')?.95:.84;return v;}
 function startMatch(){
- fixSlots();const o=OPP[S.opp],f=FORMS[S.tac.form];
+ fixSlots();const o=OPP[S.opp],f=formOf();
  const lead0=S.tac.slots.some(id=>byId(id).tr.includes('leader'))?2:0;
  const home=f.map(([pos,x,y],i)=>makeP(byId(S.tac.slots[i]),0,pos,x,y,lead0));
  const os=oppSquad(o);const away=FORMS[o.f].map(([pos,x,y],i)=>makeP(os[i],1,pos,x,y,0));
