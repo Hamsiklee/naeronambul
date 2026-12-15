@@ -371,7 +371,7 @@ $('#editor').addEventListener('click',e=>{const p=byId(S.sel);if(!p)return;const
 });
 function loadPhoto(file,p){const img=new Image(),url=URL.createObjectURL(file);
  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d');const s=Math.min(img.width,img.height);g.drawImage(img,(img.width-s)/2,(img.height-s)/2.6,s,s,0,0,192,192);
-  p.photo=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);renderSquad();save();pushP(p);};
+  const cur=byId(p.id)||p;cur.photo=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);renderSquad();save();pushP(cur);flash('사진을 올렸어요');};
  img.onerror=()=>flash('이 파일은 사진으로 열 수 없어요');img.src=url;}
 $('#addP').addEventListener('click',()=>{const used=new Set(S.squad.map(p=>p.num));let n=20;while(used.has(n))n++;const p=newPlayer('새 선수','CM',n,62);p.id=newId();p.w=Math.round(p.h-108);S.squad.push(p);S.sel=p.id;renderSquad();save();pushP(p);});
 const PMAP={'윙백':'LWB','왼쪽윙백':'LWB','오른쪽윙백':'RWB','공격수':'ST','스트라이커':'ST','윙어':'LW','왼쪽윙어':'LW','오른쪽윙어':'RW','미드필더':'CM','미드':'CM','수비형미드필더':'CDM','공격형미드필더':'CAM','수비수':'CB','센터백':'CB','풀백':'LB','왼쪽풀백':'LB','오른쪽풀백':'RB','골키퍼':'GK','키퍼':'GK'};
@@ -746,16 +746,20 @@ $('.ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
  if(b.dataset.cam){M.cam=b.dataset.cam;$$('[data-cam]').forEach(x=>x.setAttribute('aria-pressed',x===b));}});
 
 /* ===== shared squad (Firebase) ===== */
-let DB=null,pend=new Map(),pendT=null;
+let DB=null,pend=new Map(),fly=new Map(),pendT=null;
 function newId(){return Date.now()*10+(rnd()*10|0);}
 function setSync(t){const e=$('#sync');if(e)e.textContent=t?' · '+t:'';}
 const FIELDS=['id','name','pos','pos2','num','h','w','s','tr','photo'];
 function cleanP(p){const o={};for(const k of FIELDS)if(p[k]!==undefined)o[k]=p[k];o.pos2=o.pos2||'';o.photo=o.photo||'';o.tr=(o.tr||[]).slice(0,3);o.t=Date.now();return o;}
 function validP(d){return d&&typeof d.name==='string'&&POS.includes(d.pos)&&d.s&&typeof d.s==='object'&&Number.isFinite(d.id);}
-function pushP(p){if(!DB||!p)return;pend.set(p.id,p);clearTimeout(pendT);pendT=setTimeout(flushP,700);}
-async function flushP(){const items=[...pend.values()];pend.clear();for(const p of items){try{await DB.fs.setDoc(DB.fs.doc(DB.store,'bolero_players',String(p.id)),cleanP(p));setSync('공유 명단에 저장됨');}catch(e){setSync('공유 명단 저장 실패 (권한 확인 필요)');}}}
+function pushP(p){if(!DB||!p)return;pend.set(p.id,p);clearTimeout(pendT);pendT=setTimeout(flushP,400);}
+async function flushP(){const items=[...pend.values()];pend.clear();
+ const res=await Promise.all(items.map(p=>{fly.set(p.id,p);return DB.fs.setDoc(DB.fs.doc(DB.store,'bolero_players',String(p.id)),cleanP(p)).then(()=>true,e=>{console.warn('bolero save',e.code);return false;}).finally(()=>{if(fly.get(p.id)===p)fly.delete(p.id);});}));
+ setSync(res.every(Boolean)?'공유 명단에 저장됨':'일부 저장 실패 · 다시 시도해 주세요');}
+window.addEventListener('pagehide',()=>{if(pend.size){clearTimeout(pendT);flushP();}});
 function dropP(id){if(DB)DB.fs.deleteDoc(DB.fs.doc(DB.store,'bolero_players',String(id))).catch(()=>setSync('삭제를 공유하지 못했어요'));}
 function applyRemote(list){
+ list=list.map(d=>pend.get(d.id)||fly.get(d.id)||d);for(const m of [pend,fly])for(const p of m.values())if(!list.some(d=>d.id===p.id))list.push(p);
  list.forEach(d=>{d.s.iq=d.s.iq??65;d.tr=Array.isArray(d.tr)?d.tr.filter(t=>TR[t]):[];d.pos2=POS.includes(d.pos2)?d.pos2:'';});
  S.squad=list;uid=Math.max(uid,...list.map(p=>p.id%1e6+1));if(!byId(S.sel))S.sel=S.squad[0]&&S.squad[0].id;fixSlots();save();
  const editing=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#editor');
